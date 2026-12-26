@@ -5,7 +5,7 @@ import ejs from "ejs";
 import { encodeXML } from "entities";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import fsExtra from "fs-extra";
-import { Element } from "hast";
+import { Element, Node } from "hast";
 import { imageSizeFromFile } from "image-size/fromFile";
 import mime from "mime";
 import type { Readable } from "node:stream";
@@ -14,7 +14,7 @@ import { basename, dirname, resolve } from "path";
 import rehypeParse from "rehype-parse";
 import rehypeStringify from "rehype-stringify";
 import { Plugin, unified } from "unified";
-import { visit } from "unist-util-visit";
+import { EXIT, visit } from "unist-util-visit";
 import { fileURLToPath } from "url";
 import uslug from "uslug";
 
@@ -492,9 +492,6 @@ export class EPub {
           () => (tree) => {
             visit(tree, "element", (node: Element) => {
               this.validateElement(index, node);
-              if (node.tagName === "svg" && node.properties.xmlns === "http://www.w3.org/2000/svg") {
-                hasInlineSvg = true;
-              }
             });
           },
           () => (tree) => {
@@ -505,6 +502,11 @@ export class EPub {
                 this.processMediaTag(index, dir, node, this.audioVideo, "audiovideo");
               }
             });
+          },
+          () => (tree) => {
+            if (this.version === 3) {
+              hasInlineSvg = this.containsInlineSvg(tree);
+            }
           },
         ]);
 
@@ -565,6 +567,22 @@ export class EPub {
         .processSync(content)
         .toString()
     );
+  }
+
+  private containsInlineSvg(tree: Node): boolean {
+    let found = false;
+    visit(tree, "element", (node: Element) => {
+      // HAST stores HTML template contents in a separate root. Inspect it without
+      // applying the chapter's attribute filtering or media processing to inert content.
+      if (
+        (node.tagName === "svg" && node.properties.xmlns === "http://www.w3.org/2000/svg") ||
+        (node.tagName === "template" && node.content && this.containsInlineSvg(node.content))
+      ) {
+        found = true;
+        return EXIT;
+      }
+    });
+    return found;
   }
 
   private validateElement(contentIndex: number, node: Element): void {

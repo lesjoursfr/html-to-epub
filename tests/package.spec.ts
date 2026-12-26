@@ -30,6 +30,32 @@ describe("Package document", () => {
     assert.deepStrictEqual(svgItems, [epub.content[0].href]);
   });
 
+  it("declares SVG inside template content without processing inert media", async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="3" r="2"></circle></svg>';
+    const nested = `<template><template>${svg}</template><img src="map.svg"></img></template>`;
+    const epub = new EPub(
+      {
+        title: "Templates",
+        description: "SVG in inert template content",
+        content: [
+          { title: "SVG template", data: `<template>${svg}</template>` },
+          { title: "Nested template", data: nested },
+          { title: "Text template", data: "<template><p>&lt;svg&gt;</p><!-- <svg/> --></template>" },
+        ],
+      },
+      resolve(__dirname, "template-svg.epub")
+    );
+
+    assert.strictEqual(epub.content[1].data, nested);
+    assert.strictEqual(epub.images.length, 0);
+    const opf = await ejs.renderFile(resolve(__dirname, "../templates/epub3/content.opf.ejs"), epub);
+    const svgItems = [...opf.matchAll(/<item [^>]*href="([^"]+)"[^>]*properties="svg"/g)].map((match) => match[1]);
+    assert.deepStrictEqual(
+      svgItems,
+      epub.content.slice(0, 2).map((chapter) => chapter.href)
+    );
+  });
+
   for (const version of [2, 3]) {
     it(`only references manifest items from the spine of a v${version} book with a cover`, async () => {
       const epub = new EPub(
