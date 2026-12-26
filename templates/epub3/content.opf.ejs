@@ -48,7 +48,7 @@
         <item id="media_<%= index %>" href="audiovideo/<%= media.id %>.<%= media.extension %>" media-type="<%= media.mediaType %>" />
         <% }) %>
         <% content.forEach(function(content, index){ %>
-        <% if(!content.isCover){ %><item id="content_<%= index %>_<%= content.id %>" href="<%= content.href %>" media-type="application/xhtml+xml" /><% } %>
+        <% if(!content.isCover){ %><item id="content_<%= index %>_<%= content.id %>" href="<%= content.href %>" media-type="application/xhtml+xml"<% if(content.hasInlineSvg){ %> properties="svg"<% } %> /><% } %>
         <% }) %>
         <% fonts.forEach(function(font, index){%><item id="font_<%= index%>" href="fonts/<%= font %>" media-type="application/x-font-ttf" /><%})%>
     </manifest>

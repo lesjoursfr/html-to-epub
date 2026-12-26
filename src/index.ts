@@ -300,6 +300,7 @@ interface EpubContent {
   excludeFromToc: boolean;
   beforeToc: boolean;
   isCover: boolean;
+  hasInlineSvg?: boolean;
 }
 
 interface EpubMedia {
@@ -486,10 +487,14 @@ export class EPub {
         const dir = dirname(filePath);
 
         // Parse the content
+        let hasInlineSvg = false;
         const html = this.loadHtml(content.data, [
           () => (tree) => {
             visit(tree, "element", (node: Element) => {
               this.validateElement(index, node);
+              if (node.tagName === "svg" && node.properties.xmlns === "http://www.w3.org/2000/svg") {
+                hasInlineSvg = true;
+              }
             });
           },
           () => (tree) => {
@@ -516,6 +521,7 @@ export class EPub {
           excludeFromToc: content.excludeFromToc === true, // Default to false
           beforeToc: content.beforeToc === true, // Default to false
           isCover: false,
+          hasInlineSvg,
         };
       })
     );

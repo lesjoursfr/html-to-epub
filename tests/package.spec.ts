@@ -2,11 +2,34 @@ import assert from "assert";
 import ejs from "ejs";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
-import { EPub } from "../src/index.js";
+import { defaultAllowedAttributes, EPub } from "../src/index.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 describe("Package document", () => {
+  it("marks only EPUB 3 chapters containing inline SVG in the manifest", async () => {
+    const epub = new EPub(
+      {
+        title: "Charts",
+        description: "Chapters with and without inline SVG",
+        allowedAttributes: [...defaultAllowedAttributes, "xmlns", "width", "height"],
+        content: [
+          {
+            title: "Map",
+            data: '<p>Map</p><svg xmlns="http://www.w3.org/2000/svg"><rect width="8" height="4"/></svg>',
+          },
+          { title: "Text", data: "<p>&lt;svg&gt; is text</p><!-- <svg/> -->" },
+          { title: "Image", data: '<img src="map.svg" alt="Map"/>' },
+        ],
+      },
+      resolve(__dirname, "charts.epub")
+    );
+
+    const opf = await ejs.renderFile(resolve(__dirname, "../templates/epub3/content.opf.ejs"), epub);
+    const svgItems = [...opf.matchAll(/<item [^>]*href="([^"]+)"[^>]*properties="svg"/g)].map((match) => match[1]);
+    assert.deepStrictEqual(svgItems, [epub.content[0].href]);
+  });
+
   for (const version of [2, 3]) {
     it(`only references manifest items from the spine of a v${version} book with a cover`, async () => {
       const epub = new EPub(

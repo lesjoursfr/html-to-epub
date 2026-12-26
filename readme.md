@@ -81,6 +81,7 @@ epub.render()
   Optional. For advanced customizations: absolute path to a HTML toc template.
 - `allowedAttributes`:
   Optional. For advanced customizations: allowed attributes as part of the XHTML templates. Can extend from exported `defaultAllowedAttributes` constant.
+  For inline SVG in EPUB 3, set `xmlns="http://www.w3.org/2000/svg"` on the `svg` element. Include `"xmlns"` and the attributes your drawing uses (such as `"viewBox"`, `"width"`, and `"height"`) in `allowedAttributes`.
 - `allowedXhtml11Tags`:
   Optional. For advanced customizations: allowed XHTML tags as part of the book's templates. Can extend from exported `defaultAllowedXhtml11Tags` constant.
 - `useSelfClosingTags`:
